@@ -35,7 +35,17 @@
     .remember-row { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
     .remember-row input { width: 15px; min-height: 15px; accent-color: var(--green); }
     .auth-footnote { margin: 16px 0 0; color: #87938e; font-size: 11px; line-height: 1.6; }
-    @media(max-width: 760px) { .auth-main { width: min(100% - 32px, 560px); padding: 34px 0 52px; } .auth-shell { grid-template-columns: 1fr; min-height: 0; } .auth-aside { min-height: 190px; padding: 25px 26px; } .auth-aside h1 { max-width: 470px; margin: 12px 0 8px; font-size: 27px; } .auth-aside p { max-width: 450px; font-size: 13px; } .auth-aside-mark { display: none; } .auth-panel { padding: 27px 25px 31px; } }
+    .account-type-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .type-card { min-height: 118px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 16px; border: 1px solid #d9e2df; border-radius: 14px; background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 5px 18px rgb(15 76 67 / 4%); transition: transform .24s cubic-bezier(.2,.8,.2,1), border-color .24s, background .24s, box-shadow .24s; }
+    .type-card:hover { transform: translateY(-3px); border-color: #91bbb0; box-shadow: 0 12px 24px rgb(15 76 67 / 10%); }
+    .type-card.active { border-color: var(--green); background: linear-gradient(145deg, #f7fffc, #edf8f4); box-shadow: 0 0 0 3px rgb(13 148 136 / 10%), 0 12px 24px rgb(15 76 67 / 8%); transform: translateY(-2px); }
+    .type-card-icon { width: 38px; height: 38px; display: grid; place-items: center; margin-bottom: 9px; border-radius: 11px; background: #edf4f1; font-size: 18px; transition: transform .24s, background .24s; }
+    .type-card.active .type-card-icon { background: var(--green); transform: scale(1.06) rotate(-2deg); }
+    .type-card-title { margin-bottom: 4px; font: 700 14px 'Manrope', sans-serif; }
+    .type-card-desc { color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .organizer-notice { display: flex; align-items: flex-start; gap: 7px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fff8e9; color: #7a5a1f; font-size: 11px; line-height: 1.5; animation: rise .22s ease both; }
+    .organizer-notice svg { flex: 0 0 auto; margin-top: 1px; }
+    @media(max-width: 760px) { .account-type-cards { grid-template-columns: 1fr; } .auth-main { width: min(100% - 32px, 560px); padding: 34px 0 52px; } .auth-shell { grid-template-columns: 1fr; min-height: 0; } .auth-aside { min-height: 190px; padding: 25px 26px; } .auth-aside h1 { max-width: 470px; margin: 12px 0 8px; font-size: 27px; } .auth-aside p { max-width: 450px; font-size: 13px; } .auth-aside-mark { display: none; } .auth-panel { padding: 27px 25px 31px; } }
 </style>
 <main class="auth-main">
     <div class="auth-shell">
@@ -162,6 +172,13 @@
     </div>
 </main>
 <script>
+    function selectAccountType(type) {
+        document.getElementById('accountType').value = type;
+        document.getElementById('typeCardCustomer').classList.toggle('active', type === 'customer');
+        document.getElementById('typeCardOrganizer').classList.toggle('active', type === 'organizer');
+        document.getElementById('organizerNotice').style.display = type === 'organizer' ? 'flex' : 'none';
+    }
+
     document.querySelectorAll('[data-password-toggle]').forEach((button) => {
         button.addEventListener('click', () => {
             const input = document.getElementById(button.dataset.passwordToggle);

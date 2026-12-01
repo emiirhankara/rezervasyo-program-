@@ -6,6 +6,10 @@
 <style>
     .category-main { width: min(1180px, calc(100% - 48px)); margin: 0 auto; padding: 50px 0 80px; }
     .category-heading { max-width: 720px; margin-bottom: 32px; }
+    .category-cinematic { position:relative; min-height:380px; margin:0 0 34px; overflow:hidden; border-radius:8px; background:#16372f; color:#fff; display:flex; align-items:flex-end; animation:rise .65s ease both; }
+    .category-cinematic video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.72; }
+    .category-cinematic-shade { position:absolute; inset:0; background:linear-gradient(90deg,rgb(10 38 31 / 86%),rgb(10 38 31 / 18%) 78%),linear-gradient(0deg,rgb(10 38 31 / 35%),transparent 55%); }
+    .category-cinematic-copy { position:relative; z-index:2; max-width:660px; padding:48px 52px 44px; }.category-cinematic-copy .eyebrow{color:#d8eee5}.category-cinematic-copy h1{margin:12px 0 10px;font:800 43px/1.12 'Manrope',sans-serif}.category-cinematic-copy p{max-width560px;margin:0;color:rgb(255 255 255 / 82%);line-height:1.7}
     .category-heading h1 { margin: 14px 0 10px; font: 800 38px/1.2 'Manrope', sans-serif; color: var(--ink); }
     .category-heading p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.7; }
     
@@ -94,6 +98,8 @@
     .btn-submit-booking:hover { background: var(--green-dark); transform: translateY(-1px); }
 
     @media (max-width: 900px) {
+        .category-cinematic { min-height:340px } .category-cinematic-copy { padding:34px 28px } .category-cinematic-copy h1 { font-size:34px }
+
         .offer-grid { grid-template-columns: 1fr 1fr; }
         .reservation-section { grid-template-columns: 1fr; }
         .booking-aside { position: static; }
@@ -107,10 +113,32 @@
 </style>
 
 <main class="category-main">
-    <section class="category-heading">
-        <span class="eyebrow">{{ $category['eyebrow'] }}</span>
-        <h1>{{ $category['title'] }} Seçenekleri</h1>
-        <p>{{ $category['description'] }} Beğendiğiniz seçeneği belirleyin, online ödeme adımını tamamlayarak yerinizi anında ayırtın.</p>
+    @php
+        $categoryVideos = [
+            'oteller' => 'https://videos.pexels.com/video-files/3571264/3571264-hd_1920_1080_30fps.mp4',
+            'etkinlikler' => 'https://videos.pexels.com/video-files/3125427/3125427-hd_1920_1080_25fps.mp4',
+            'kiralik-villalar' => 'https://videos.pexels.com/video-files/3015510/3015510-hd_1920_1080_24fps.mp4',
+            'yat-ve-tekne-turu' => 'https://videos.pexels.com/video-files/3571264/3571264-hd_1920_1080_30fps.mp4',
+            'diger' => 'https://videos.pexels.com/video-files/3125427/3125427-hd_1920_1080_25fps.mp4',
+        ];
+        $categoryPosters = [
+            'oteller' => 'photo-1566073771259-6a8506099945',
+            'etkinlikler' => 'photo-1506157786151-b8491531f063',
+            'kiralik-villalar' => 'photo-1600607687920-4e2a09cf159d',
+            'yat-ve-tekne-turu' => 'photo-1507525428034-b723cf961d3e',
+            'diger' => 'photo-1470770841072-f978cf4d019e',
+        ];
+    @endphp
+    <section class="category-cinematic">
+        <video autoplay muted loop playsinline poster="https://images.unsplash.com/{{ $categoryPosters[$categoryKey] ?? $categoryPosters['diger'] }}?auto=format&fit=crop&w=1600&q=85">
+            <source src="{{ $categoryVideos[$categoryKey] ?? $categoryVideos['diger'] }}" type="video/mp4">
+        </video>
+        <div class="category-cinematic-shade"></div>
+        <div class="category-cinematic-copy">
+            <span class="eyebrow">{{ $category['eyebrow'] }}</span>
+            <h1>{{ $category['title'] }} Seçenekleri</h1>
+            <p>{{ $category['description'] }} Beğendiğiniz seçeneği belirleyin ve anında rezervasyon planınızı oluşturun.</p>
+        </div>
     </section>
 
     <!-- Listings Grid -->
@@ -125,7 +153,7 @@
                     <p>{{ $item['description'] }}</p>
                     <div class="offer-bottom">
                         <span class="offer-price">{{ $item['price'] }}</span>
-                        <a class="offer-select" href="{{ route('categories.show', ['category' => $categoryKey, 'secim' => $item['slug']]) }}#request-form">
+                        <a class="offer-select" href="{{ route('reservations.checkout', ['category' => $categoryKey, 'secim' => $item['slug']]) }}">
                             Seç & Rezerve Et →
                         </a>
                     </div>
@@ -138,301 +166,6 @@
         @endforelse
     </section>
 
-    <!-- Reservation Booking Section -->
-    <section class="reservation-section" id="request-form">
-        <div>
-            <h2 class="section-title">Rezervasyon & Güvenli Ödeme</h2>
-            <p class="section-subtitle">Tarihlerinizi belirleyin, ödeme yönteminizi seçin ve rezervasyonunuzu anında tamamlayın.</p>
+    </main>
 
-            @if (session('status'))
-                <div class="form-status success" role="status">✓ {{ session('status') }}</div>
-            @endif
-            @if ($errors->any())
-                <div class="form-status error" role="alert">⚠️ {{ $errors->first() }}</div>
-            @endif
-
-            @guest
-                <!-- REQUIREMENT: Guest Access Restriction -->
-                <div class="locked-guest-box">
-                    <div class="locked-icon">🔒</div>
-                    <h3>Rezervasyon Yapmak İçin Giriş Yapmalısınız</h3>
-                    <p>
-                        Seçtiğiniz etkinlik veya otel için kontenjan ayırtmak, rezervasyonunuzu oluşturmak ve ödeme adımını tamamlamak için lütfen oturum açın veya birkaç saniyede ücretsiz hesap oluşturun.
-                    </p>
-                    <div class="locked-actions">
-                        <a class="btn-login-prompt" href="{{ route('login') }}">Giriş Yap</a>
-                        <a class="btn-register-prompt" href="{{ route('register') }}">Ücretsiz Kayıt Ol</a>
-                    </div>
-                </div>
-            @else
-                @if (auth()->user()->role !== 'customer')
-                    <div class="alert-box info" style="margin-bottom:24px">
-                        <div>
-                            <strong>Yönetici Hesabıyla Giriş Yapılmış</strong>
-                            <p style="margin-top:4px;font-size:12px">Rezervasyon oluşturma alanı müşteri hesapları için tasarlanmıştır. Yönetim panelinize gitmek için <a href="{{ auth()->user()->role === 'system_admin' ? route('system.dashboard') : route('organizer.dashboard') }}" style="text-decoration:underline;font-weight:700">buraya tıklayın</a>.</p>
-                        </div>
-                    </div>
-                @endif
-
-                <form class="booking-form" action="{{ route('reservations.store', $categoryKey) }}" method="POST">
-                    @csrf
-                    
-                    <div class="booking-field full">
-                        <label for="item">Seçilen Hizmet / İlan</label>
-                        <select id="item" name="item" required onchange="updateSummaryPrice()">
-                            <option value="">Bir seçenek belirleyin</option>
-                            @foreach ($category['items'] as $item)
-                                <option value="{{ $item['slug'] }}" data-amount="{{ $item['amount'] }}" data-name="{{ $item['name'] }}" @selected(old('item', $selectedItem['slug'] ?? '') === $item['slug'])>
-                                    {{ $item['name'] }} · {{ $item['location'] }} ({{ $item['price'] }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="booking-field">
-                        <label for="start_date">Başlangıç Tarihi</label>
-                        <input id="start_date" name="start_date" type="date" min="{{ now()->toDateString() }}" value="{{ old('start_date', now()->addDays(2)->toDateString()) }}" required onchange="updateSummaryPrice()">
-                    </div>
-
-                    <div class="booking-field">
-                        <label for="end_date">Bitiş Tarihi (Konaklama İçin)</label>
-                        <input id="end_date" name="end_date" type="date" min="{{ now()->toDateString() }}" value="{{ old('end_date') }}" onchange="updateSummaryPrice()">
-                    </div>
-
-                    <div class="booking-field">
-                        <label for="guests">Misafir / Bilet Adedi</label>
-                        <input id="guests" name="guests" type="number" min="1" max="20" value="{{ old('guests', 2) }}" required onchange="updateSummaryPrice()">
-                    </div>
-
-                    <div class="booking-field">
-                        <label for="name">Ad Soyad</label>
-                        <input id="name" name="name" type="text" autocomplete="name" value="{{ old('name', auth()->user()->name) }}" required readonly style="background:#f8fafc">
-                    </div>
-
-                    <div class="booking-field">
-                        <label for="email">E-posta Adresi</label>
-                        <input id="email" name="email" type="email" autocomplete="email" value="{{ old('email', auth()->user()->email) }}" required readonly style="background:#f8fafc">
-                    </div>
-
-                    <div class="booking-field">
-                        <label for="phone">Telefon Numarası</label>
-                        <input id="phone" name="phone" type="tel" autocomplete="tel" value="{{ old('phone', auth()->user()->phone ?? '') }}" required placeholder="0500 000 00 00">
-                    </div>
-
-                    <div class="booking-field full">
-                        <label for="message">Özel İstek veya Not (İsteğe Bağlı)</label>
-                        <textarea id="message" name="message" placeholder="Örn: Sessiz oda tercihimdir, vejetaryen menü rica ediyorum">{{ old('message') }}</textarea>
-                    </div>
-
-                    <!-- Payment Section -->
-                    <div class="payment-options-wrap">
-                        <label style="display:block;font-size:14px;font-weight:700;color:var(--ink);margin-bottom:12px">
-                            💳 Güvenli Ödeme Yöntemi
-                        </label>
-
-                        <input type="hidden" name="payment_method" id="selectedPaymentMethod" value="{{ old('payment_method', 'credit_card') }}">
-
-                        <div class="payment-tabs-header" role="tablist">
-                            <button type="button" class="pay-tab-btn {{ old('payment_method', 'credit_card') === 'credit_card' ? 'active' : '' }}" id="tabBtnCard" onclick="switchPaymentTab('credit_card')">
-                                <span>💳 Kredi / Banka Kartı</span>
-                            </button>
-                            <button type="button" class="pay-tab-btn {{ old('payment_method') === 'bank_transfer' ? 'active' : '' }}" id="tabBtnTransfer" onclick="switchPaymentTab('bank_transfer')">
-                                <span>🏦 Havale / EFT</span>
-                            </button>
-                            <button type="button" class="pay-tab-btn {{ old('payment_method') === 'coupon' ? 'active' : '' }}" id="tabBtnCoupon" onclick="switchPaymentTab('coupon')">
-                                <span>🎟️ Kupon ile Ödeme</span>
-                            </button>
-                        </div>
-
-                        <!-- 1. Credit Card Pane -->
-                        <div class="pay-pane {{ old('payment_method', 'credit_card') === 'credit_card' ? 'active' : '' }}" id="paneCard">
-                            <div class="card-preview-box">
-                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-                                    <div class="card-chip"></div>
-                                    <span style="font-weight:800;font-size:15px;letter-spacing:1px">ENTUR PAY</span>
-                                </div>
-                                <div class="card-mock-number" id="mockCardNumber">•••• •••• •••• ••••</div>
-                                <div class="card-mock-bottom">
-                                    <div>
-                                        <div style="font-size:9px">KART SAHİBİ</div>
-                                        <div style="color:#fff;font-weight:700;font-size:13px" id="mockCardHolder">{{ strtoupper(auth()->user()->name) }}</div>
-                                    </div>
-                                    <div>
-                                        <div style="font-size:9px">SON KULLANMA</div>
-                                        <div style="color:#fff;font-weight:700;font-size:13px" id="mockCardExpiry">12/28</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="card-inputs-grid">
-                                <div class="booking-field full">
-                                    <label for="card_holder">Kart Üzerindeki İsim</label>
-                                    <input id="card_holder" name="card_holder" value="{{ old('card_holder', auth()->user()->name) }}" placeholder="Kartın ön yüzündeki isim" oninput="document.getElementById('mockCardHolder').textContent = this.value.toUpperCase() || 'AD SOYAD'">
-                                </div>
-                                <div class="booking-field full">
-                                    <label for="card_number">Kart Numarası</label>
-                                    <input id="card_number" name="card_number" maxlength="19" value="{{ old('card_number') }}" placeholder="0000 0000 0000 0000" oninput="formatCardNumber(this)">
-                                </div>
-                                <div class="booking-field">
-                                    <label for="card_expiry">Son Kullanma Tarihi</label>
-                                    <input id="card_expiry" name="card_expiry" maxlength="5" value="{{ old('card_expiry') }}" placeholder="AA/YY" oninput="formatExpiry(this)">
-                                </div>
-                                <div class="booking-field">
-                                    <label for="card_cvv">CVV Güvenlik Kodu</label>
-                                    <input id="card_cvv" name="card_cvv" maxlength="4" type="password" value="{{ old('card_cvv') }}" placeholder="•••">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 2. Bank Transfer Pane -->
-                        <div class="pay-pane {{ old('payment_method') === 'bank_transfer' ? 'active' : '' }}" id="paneTransfer">
-                            <div class="bank-info-box">
-                                <div class="bank-info-row">
-                                    <span class="bank-info-label">Banka:</span>
-                                    <span class="bank-info-val">T.C. Ziraat Bankası</span>
-                                </div>
-                                <div class="bank-info-row">
-                                    <span class="bank-info-label">Alıcı Ünvanı:</span>
-                                    <span class="bank-info-val">ENTUR Turizm & Rezervasyon A.Ş.</span>
-                                </div>
-                                <div class="bank-info-row">
-                                    <span class="bank-info-label">IBAN:</span>
-                                    <span class="bank-info-val" style="font-family:monospace;font-size:13px">TR56 0006 2000 0001 2345 6789 01</span>
-                                </div>
-                                <div class="bank-info-row">
-                                    <span class="bank-info-label">Açıklama:</span>
-                                    <span class="bank-info-val">{{ auth()->user()->name }} - Rezervasyon</span>
-                                </div>
-                            </div>
-                            <div class="card-inputs-grid">
-                                <div class="booking-field">
-                                    <label for="sender_name">Havale Gönderen Adı Soyadı</label>
-                                    <input id="sender_name" name="sender_name" value="{{ old('sender_name', auth()->user()->name) }}" placeholder="Hesap sahibinin adı">
-                                </div>
-                                <div class="booking-field">
-                                    <label for="transfer_reference">Dekont / İşlem No (İsteğe Bağlı)</label>
-                                    <input id="transfer_reference" name="transfer_reference" value="{{ old('transfer_reference') }}" placeholder="Örn: 20261002-8921">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 3. Coupon Pane -->
-                        <div class="pay-pane {{ old('payment_method') === 'coupon' ? 'active' : '' }}" id="paneCoupon">
-                            <div style="background:#f1f5f9;border-radius:8px;padding:14px;font-size:13px;color:var(--ink-soft);margin-bottom:12px">
-                                Elinizde tam değerde bir promosyon veya hediye kuponu varsa kodu girerek rezervasyonunuzu ücretsiz tamamlayabilirsiniz.
-                            </div>
-                            <div class="booking-field">
-                                <label for="coupon_code">Kupon Kodu</label>
-                                <input id="coupon_code" name="coupon_code" type="text" value="{{ old('coupon_code') }}" placeholder="Örn: UCRETSIZ veya HOSGELDIN" style="text-transform:uppercase">
-                            </div>
-                        </div>
-
-                        <!-- Discount Coupon applied to any method -->
-                        <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;align-items:center;gap:10px" id="generalCouponWrap">
-                            <span style="font-size:12px;color:var(--muted)">İndirim kuponunuz mu var?</span>
-                            <input style="max-width:180px;min-height:36px;padding:5px 10px;font-size:12px;border:1px solid var(--line);border-radius:6px;text-transform:uppercase" placeholder="Kupon Kodu" id="sideCouponInput" oninput="syncCoupon(this.value)">
-                        </div>
-                    </div>
-
-                    <button class="btn-submit-booking" type="submit" id="submitBookingBtn">
-                        <span>Rezervasyonu & Ödemeyi Tamamla</span>
-                        <span aria-hidden="true">→</span>
-                    </button>
-                </form>
-            @endguest
-        </div>
-
-        <!-- Aside Summary -->
-        <aside class="booking-aside">
-            <h3 class="aside-heading">Sipariş Özeti</h3>
-            <div class="aside-row">
-                <span>Kategori</span>
-                <strong id="summaryCategory">{{ $category['title'] }}</strong>
-            </div>
-            <div class="aside-row">
-                <span>Seçim</span>
-                <strong id="summaryItemName">{{ $selectedItem['name'] ?? 'Henüz seçilmedi' }}</strong>
-            </div>
-            <div class="aside-row">
-                <span>Birim Tutar</span>
-                <strong id="summaryUnitAmount">{{ $selectedItem['price'] ?? '–' }}</strong>
-            </div>
-            <div class="aside-row">
-                <span>Bilet / Misafir</span>
-                <strong id="summaryGuests">2 Kişi</strong>
-            </div>
-            <div class="aside-total">
-                <span>Toplam Tutar</span>
-                <strong id="summaryTotal">₺0,00</strong>
-            </div>
-            <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5">
-                🔒 Tüm ödemeler 256-bit SSL güvenlik protokolü ile korunmakta ve veritabanına kayıt altına alınmaktadır.
-            </div>
-        </aside>
-    </section>
-</main>
-
-<script>
-    function switchPaymentTab(method) {
-        document.getElementById('selectedPaymentMethod').value = method;
-        
-        document.getElementById('tabBtnCard').classList.toggle('active', method === 'credit_card');
-        document.getElementById('tabBtnTransfer').classList.toggle('active', method === 'bank_transfer');
-        document.getElementById('tabBtnCoupon').classList.toggle('active', method === 'coupon');
-
-        document.getElementById('paneCard').classList.toggle('active', method === 'credit_card');
-        document.getElementById('paneTransfer').classList.toggle('active', method === 'bank_transfer');
-        document.getElementById('paneCoupon').classList.toggle('active', method === 'coupon');
-
-        const btnText = document.querySelector('#submitBookingBtn span');
-        if (method === 'credit_card') btnText.textContent = 'Kartla Öde & Rezervasyonu Kesinleştir';
-        else if (method === 'bank_transfer') btnText.textContent = 'Havale Bildirimi & Rezervasyon Oluştur';
-        else btnText.textContent = 'Kuponla Rezervasyonu Onayla';
-    }
-
-    function formatCardNumber(input) {
-        let val = input.value.replace(/\D/g, '').substring(0, 16);
-        let formatted = val.match(/.{1,4}/g)?.join(' ') || val;
-        input.value = formatted;
-        document.getElementById('mockCardNumber').textContent = formatted || '•••• •••• •••• ••••';
-    }
-
-    function formatExpiry(input) {
-        let val = input.value.replace(/\D/g, '').substring(0, 4);
-        if (val.length >= 3) {
-            val = val.substring(0, 2) + '/' + val.substring(2);
-        }
-        input.value = val;
-        document.getElementById('mockCardExpiry').textContent = val || '12/28';
-    }
-
-    function syncCoupon(val) {
-        const couponInput = document.getElementById('coupon_code');
-        if (couponInput) couponInput.value = val.toUpperCase();
-    }
-
-    function updateSummaryPrice() {
-        const itemSelect = document.getElementById('item');
-        if (!itemSelect) return;
-        const selected = itemSelect.options[itemSelect.selectedIndex];
-        const guestsInput = document.getElementById('guests');
-        const guests = guestsInput ? parseInt(guestsInput.value) || 1 : 1;
-
-        document.getElementById('summaryGuests').textContent = guests + ' Kişi';
-
-        if (selected && selected.value) {
-            const unitAmount = parseFloat(selected.dataset.amount) || 0;
-            const name = selected.dataset.name || selected.text;
-            document.getElementById('summaryItemName').textContent = name;
-            document.getElementById('summaryUnitAmount').textContent = '₺' + unitAmount.toLocaleString('tr-TR', {minimumFractionDigits: 2});
-            
-            const total = unitAmount * guests;
-            document.getElementById('summaryTotal').textContent = '₺' + total.toLocaleString('tr-TR', {minimumFractionDigits: 2});
-        }
-    }
-
-    document.addEventListener('DOMContentLoaded', function() {
-        updateSummaryPrice();
-    });
-</script>
 @endsection

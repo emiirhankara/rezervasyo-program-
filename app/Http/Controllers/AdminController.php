@@ -134,6 +134,7 @@ class AdminController extends Controller
             'net' => $revenue - $expenses,
             'reservationCount' => $reservationCount,
             'ticketsSold' => $ticketsSold,
+            'reservationPayments' => DB::table('payments')->join('reservations', 'reservations.id', '=', 'payments.reservation_id')->join('users', 'users.id', '=', 'payments.user_id')->where('reservations.organizer_id', $organizerId)->select('payments.*', 'reservations.item', 'reservations.guests', 'reservations.start_date', 'reservations.status as reservation_status', 'users.name as customer_name', 'users.email as customer_email')->latest('payments.created_at')->limit(100)->get(),
             'recentExpenses' => DB::table('organizer_expenses')->where('organizer_id', $organizerId)->latest('expense_date')->limit(30)->get(),
         ]);
     }
@@ -202,6 +203,11 @@ class AdminController extends Controller
                 ->select('payments.*', 'reservations.item', 'users.name as customer_name', 'users.email as customer_email', 'users.phone as customer_phone')
                 ->latest('payments.created_at')->limit(50)->get(),
             'organizers' => $organizers,
+            'pendingMembershipPayments' => DB::table('organizer_fee_installments')->join('organizer_fees', 'organizer_fees.id', '=', 'organizer_fee_installments.organizer_fee_id')
+                ->join('users', 'users.id', '=', 'organizer_fees.organizer_id')
+                ->where('organizer_fee_installments.status', 'pending')
+                ->select('organizer_fee_installments.*', 'users.name as organizer_name', 'users.email as organizer_email', 'organizer_fees.year')
+                ->orderBy('organizer_fee_installments.due_date')->get(),
             'installments' => DB::table('organizer_fee_installments')->join('organizer_fees', 'organizer_fees.id', '=', 'organizer_fee_installments.organizer_fee_id')
                 ->join('users', 'users.id', '=', 'organizer_fees.organizer_id')
                 ->where('organizer_fees.year', now()->year)->where('organizer_fee_installments.status', 'unpaid')
@@ -213,6 +219,7 @@ class AdminController extends Controller
             'coupons' => DB::table('coupons')->latest()->limit(50)->get(),
             'draftListings' => DB::table('listings')->join('users', 'users.id', '=', 'listings.organizer_id')->where('listings.is_published', false)->select('listings.*', 'users.name as organizer_name')->latest('listings.created_at')->limit(30)->get(),
             'organizerCount' => User::where('role', 'organizer')->count(),
+            'users' => User::orderByDesc('created_at')->limit(100)->get(),
         ]);
     }
 
@@ -275,6 +282,28 @@ class AdminController extends Controller
         return back()->with('status', 'Organizatör durumu "' . ($newStatus === 'active' ? 'Aktif' : 'Askıya Alındı') . '" olarak güncellendi.');
     }
 
+    public function submitInstallmentPayment(Request $request, int $installment): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reference' => ['required', 'string', 'min:3', 'max:100'],
+        ]);
+
+        $row = DB::table('organizer_fee_installments')->join('organizer_fees', 'organizer_fees.id', '=', 'organizer_fee_installments.organizer_fee_id')
+            ->where('organizer_fee_installments.id', $installment)
+            ->where('organizer_fees.organizer_id', Auth::id())
+            ->select('organizer_fee_installments.*')
+            ->first();
+        abort_unless($row !== null, 404);
+        abort_if($row->status === 'paid', 422, 'Bu taksit zaten ödendi.');
+
+        DB::table('organizer_fee_installments')->where('id', $installment)->update([
+            'status' => 'pending',
+            'updated_at' => now(),
+        ]);
+
+        return to_route('organizer.dashboard')->with('status', 'Taksit ödeme bildiriminiz alındı. Referans: '.$validated['reference'].' — Sistem yöneticisi onayı bekleniyor.');
+    }
+
     public function markInstallmentPaid(int $installment): RedirectResponse
     {
         $row = DB::table('organizer_fee_installments')->join('organizer_fees', 'organizer_fees.id', '=', 'organizer_fee_installments.organizer_fee_id')
@@ -283,7 +312,7 @@ class AdminController extends Controller
 
         DB::transaction(function () use ($row) {
             DB::table('organizer_fee_installments')->where('id', $row->id)->update(['status' => 'paid', 'paid_at' => now()->toDateString(), 'updated_at' => now()]);
-            $unpaid = DB::table('organizer_fee_installments')->where('organizer_fee_id', $row->fee_id)->where('status', 'unpaid')->count();
+            $unpaid = DB::table('organizer_fee_installments')->where('organizer_fee_id', $row->fee_id)->where('status', '!=', 'paid')->count();
             if ($unpaid === 0) {
                 DB::table('organizer_fees')->where('id', $row->fee_id)->update(['status' => 'paid', 'paid_at' => now()->toDateString(), 'updated_at' => now()]);
                 DB::table('users')->where('id', $row->organizer_id)->update(['organizer_status' => 'active', 'updated_at' => now()]);

@@ -4,17 +4,76 @@
 
 @section('content')
 <style>
-    .site-header { position: sticky; z-index: 20; top: 0; background: rgb(255 255 255 / 96%); backdrop-filter: blur(10px); }
-    .contact-main { position: relative; isolation: isolate; width: 100%; min-height: calc(100vh - 138px); margin: 0; padding: 36px max(24px, calc((100% - 1120px) / 2)) 40px; background: url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2000&q=85') center 55% / cover fixed; }
-    .contact-main::before { position: absolute; z-index: -1; inset: 0; content: ''; background: linear-gradient(90deg, rgb(255 255 255 / 82%), rgb(255 255 255 / 70%)); }
-    .contact-heading { max-width: 660px; margin-bottom: 24px; }
-    .contact-heading h1 { margin: 10px 0 8px; font: 800 36px/1.2 'Manrope', sans-serif; color: var(--ink); }
-    .contact-heading p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
-    .contact-layout { display: grid; grid-template-columns: .8fr 1.2fr; gap: 40px; padding: 28px; border: 1px solid rgb(228 234 231 / 90%); border-radius: 12px; background: rgb(255 255 255 / 94%); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.06); }
-    .contact-info h2, .contact-form h2 { margin: 0 0 14px; font: 700 18px 'Manrope', sans-serif; color: var(--ink); }
-    .contact-detail { padding: 14px 0; border-bottom: 1px solid var(--line); }
-    .contact-detail span { display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-    .contact-detail a { color: var(--green-dark); font: 700 17px 'Manrope', sans-serif; }
+    .site-header 
+    { position: sticky; 
+        z-index: 20; 
+        top: 0; 
+        background: rgb(255 255 255 / 96%); 
+        backdrop-filter: blur(10px); 
+    }
+    .contact-main {
+         position: relative; 
+         isolation: isolate; 
+         width: 100%; 
+         min-height: calc(100vh - 138px); 
+         margin: 0; 
+         padding: 36px max(24px, calc((100% - 1120px) / 2)) 40px;
+        background: url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2000&q=85') 
+        center 55% / cover fixed; 
+    }
+    .contact-main::before {
+         position: absolute; 
+         z-index: -1; 
+         inset: 0; 
+         content: ''; 
+         background: linear-gradient(90deg, rgb(255 255 255 / 82%), rgb(255 255 255 / 70%)); }
+    .contact-heading {
+         max-width: 660px; 
+        margin-bottom: 24px; 
+    }
+    .contact-heading h1 { 
+        margin: 10px 0 8px; 
+        font: 800 36px/1.2 'Manrope', sans-serif; 
+        color: var(--ink);
+     }
+    .contact-heading p { 
+        margin: 0; 
+        color: var(--muted); 
+        font-size: 14px;
+         line-height: 1.6; 
+        }
+    .contact-layout { 
+        display: grid; 
+        grid-template-columns: .8fr 1.2fr; 
+        gap: 40px; 
+        padding: 28px; 
+        border: 1px solid rgb(228 234 231 / 90%);
+         border-radius: 12px; 
+         background: rgb(255 255 255 / 94%); 
+         box-shadow: 0 10px 25px -5px rgba(0,0,0,0.06); 
+        }
+    .contact-info h2, .contact-form h2 {
+         margin: 0 0 14px;
+          font: 700 18px 'Manrope', sans-serif; 
+         color: var(--ink);
+         }
+    .contact-detail {
+         padding: 14px 0; 
+         border-bottom: 1px solid var(--line); 
+        }
+    .contact-detail span {
+         display: block;
+          margin-bottom: 6px;
+           color: var(--muted); 
+           font-size: 12px; 
+           font-weight: 600; 
+           text-transform: uppercase; 
+           letter-spacing: 0.04em;
+         }
+    .contact-detail a {
+         color: var(--green-dark); 
+        font: 700 17px 'Manrope', sans-serif;
+     }
     .contact-detail a:hover { text-decoration: underline; text-underline-offset: 3px; }
     .contact-hours { margin-top: 18px; color: var(--muted); font-size: 13px; line-height: 1.6; }
     
@@ -38,13 +97,43 @@
         padding: 36px 24px;
         text-align: center;
     }
-    .locked-icon { font-size: 36px; margin-bottom: 12px; }
-    .locked-contact-box h3 { font: 700 19px 'Manrope', sans-serif; margin-bottom: 8px; color: var(--ink); }
-    .locked-contact-box p { color: var(--muted); font-size: 14px; max-width: 440px; margin: 0 auto 20px; line-height: 1.6; }
-    .locked-actions { display: flex; gap: 12px; justify-content: center; }
-    .btn-login-prompt { padding: 9px 20px; border-radius: 6px; background: var(--green); color: #fff; font-weight: 700; font-size: 13px; }
-    .btn-login-prompt:hover { background: var(--green-dark); }
-    .btn-register-prompt { padding: 9px 20px; border-radius: 6px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 700; font-size: 13px; }
+    .locked-icon { 
+        font-size: 36px;
+         margin-bottom: 12px; 
+        }
+    .locked-contact-box h3 { 
+        font: 700 19px 'Manrope', sans-serif;
+         margin-bottom: 8px; color: var(--ink); 
+        }
+    .locked-contact-box p { 
+        color: var(--muted);
+         font-size: 14px; max-width: 440px; 
+         margin: 0 auto 20px; 
+         line-height: 1.6; 
+        }
+    .locked-actions { 
+        display: flex; 
+        gap: 12px;
+         justify-content: center;
+         }
+    .btn-login-prompt { 
+        padding: 9px 20px;
+         border-radius: 6px; 
+         background: var(--green); 
+         color: #fff; font-weight: 700; 
+         font-size: 13px; 
+        }
+    .btn-login-prompt:hover {
+         background: var(--green-dark); 
+        }
+    .btn-register-prompt { 
+        padding: 9px 20px; 
+        border-radius: 6px; 
+        border: 1px solid var(--line);
+         background: #fff;
+          color: var(--ink); 
+          font-weight: 700; 
+          font-size: 13px; }
     .btn-register-prompt:hover { background: #f1f5f9; }
 
     @media(max-width: 760px) {
@@ -65,7 +154,8 @@
             <h2>İletişim Bilgileri</h2>
             <div class="contact-detail"><span>Telefon</span><a href="tel:+902125550123">+90 (212) 555 01 23</a></div>
             <div class="contact-detail"><span>E-posta</span><a href="mailto:merhaba@entur.com">merhaba@entur.com</a></div>
-            <div class="contact-detail"><span>Merkez Ofis</span><div style="font-weight:600;margin-top:4px">Nispetiye Cad. No:24, Beşiktaş, İstanbul</div></div>
+            <div class="contact-detail"><span>Merkez Ofis</span>
+                <div style="font-weight:600;margin-top:4px">Nispetiye Cad. No:24, Beşiktaş, İstanbul</div></div>
             <p class="contact-hours">Müşteri ve organizatör destek hattı<br>Haftanın her günü, 09.00 – 21.00</p>
         </aside>
 

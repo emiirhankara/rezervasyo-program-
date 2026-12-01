@@ -19,10 +19,10 @@ return new class extends Migration
 
         Schema::table('reservations', function (Blueprint $table) {
             if (! Schema::hasColumn('reservations', 'user_id')) {
-                $table->unsignedInteger('user_id')->nullable()->after('id');
+                $table->unsignedBigInteger('user_id')->nullable()->after('id');
             }
             if (! Schema::hasColumn('reservations', 'organizer_id')) {
-                $table->unsignedInteger('organizer_id')->nullable()->after('user_id');
+                $table->unsignedBigInteger('organizer_id')->nullable()->after('user_id');
             }
             if (! Schema::hasColumn('reservations', 'listing_id')) {
                 $table->unsignedBigInteger('listing_id')->nullable()->after('organizer_id');
@@ -40,7 +40,7 @@ return new class extends Migration
 
         Schema::table('user_messages', function (Blueprint $table) {
             if (! Schema::hasColumn('user_messages', 'user_id')) {
-                $table->unsignedInteger('user_id')->nullable()->after('id');
+                $table->unsignedBigInteger('user_id')->nullable()->after('id');
             }
             if (! Schema::hasColumn('user_messages', 'status')) {
                 $table->string('status', 24)->default('new')->index();
@@ -49,7 +49,7 @@ return new class extends Migration
 
         Schema::create('listings', function (Blueprint $table) {
             $table->id();
-            $table->unsignedInteger('organizer_id');
+            $table->unsignedBigInteger('organizer_id');
             $table->foreign('organizer_id')->references('id')->on('users')->cascadeOnDelete();
             $table->string('category', 40)->index();
             $table->string('title', 180);
@@ -67,7 +67,7 @@ return new class extends Migration
         Schema::create('payments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('reservation_id')->constrained('reservations')->cascadeOnDelete();
-            $table->unsignedInteger('user_id');
+            $table->unsignedBigInteger('user_id');
             $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
             $table->decimal('amount', 12, 2);
             $table->string('method', 24);
@@ -81,12 +81,12 @@ return new class extends Migration
         Schema::create('reservation_refunds', function (Blueprint $table) {
             $table->id();
             $table->foreignId('reservation_id')->constrained('reservations')->cascadeOnDelete();
-            $table->unsignedInteger('requested_by');
+            $table->unsignedBigInteger('requested_by');
             $table->foreign('requested_by')->references('id')->on('users')->cascadeOnDelete();
             $table->decimal('amount', 12, 2);
             $table->string('reason', 500);
             $table->string('status', 24)->default('requested')->index();
-            $table->unsignedInteger('reviewed_by')->nullable();
+            $table->unsignedBigInteger('reviewed_by')->nullable();
             $table->foreign('reviewed_by')->references('id')->on('users')->nullOnDelete();
             $table->timestamp('reviewed_at')->nullable();
             $table->timestamps();
@@ -94,7 +94,7 @@ return new class extends Migration
 
         Schema::create('organizer_expenses', function (Blueprint $table) {
             $table->id();
-            $table->unsignedInteger('organizer_id');
+            $table->unsignedBigInteger('organizer_id');
             $table->foreign('organizer_id')->references('id')->on('users')->cascadeOnDelete();
             $table->string('title', 180);
             $table->string('category', 80);
@@ -118,7 +118,7 @@ return new class extends Migration
 
         Schema::create('organizer_fees', function (Blueprint $table) {
             $table->id();
-            $table->unsignedInteger('organizer_id');
+            $table->unsignedBigInteger('organizer_id');
             $table->foreign('organizer_id')->references('id')->on('users')->cascadeOnDelete();
             $table->unsignedSmallInteger('year');
             $table->decimal('annual_amount', 12, 2);

@@ -22,7 +22,9 @@ Route::post('/iletisim', [PageController::class, 'storeContact'])->middleware('a
 Route::get('/rezervasyon', [PageController::class, 'categories'])->name('categories.index');
 Route::get('/rezervasyon/{category}', [PageController::class, 'category'])->name('categories.show');
 Route::middleware('auth')->group(function () {
-	Route::post('/rezervasyon/{category}', [PageController::class, 'storeReservation'])->name('reservations.store');
+	Route::post('/rezervasyon/{category}', [PageController::class, 'prepareReservation'])->name('reservations.store');
+	Route::get('/odeme/{category}', [PageController::class, 'checkout'])->name('reservations.checkout');
+	Route::post('/odeme/{category}', [PageController::class, 'completeReservation'])->name('reservations.complete');
 	Route::get('/hesabim/rezervasyonlar', [App\Http\Controllers\CustomerController::class, 'reservations'])->middleware('role:customer')->name('customer.reservations');
 	Route::post('/rezervasyon/{reservation}/iade-talebi', [App\Http\Controllers\CustomerController::class, 'requestRefund'])->name('customer.refunds.store');
 });
@@ -32,6 +34,7 @@ Route::middleware(['auth', 'role:organizer'])->prefix('yonetim/organizatör')->n
 	Route::post('/ilan', [App\Http\Controllers\AdminController::class, 'storeListing'])->name('listings.store');
 	Route::post('/ilan/{listing}', [App\Http\Controllers\AdminController::class, 'updateListing'])->name('listings.update');
 	Route::post('/gider', [App\Http\Controllers\AdminController::class, 'storeExpense'])->name('expenses.store');
+	Route::post('/aidat-taksit/{installment}/odeme-bildirimi', [App\Http\Controllers\AdminController::class, 'submitInstallmentPayment'])->name('installments.submit');
 	Route::post('/iade/{refund}', [App\Http\Controllers\AdminController::class, 'reviewRefund'])->name('refunds.review');
 	Route::post('/mesaj/{message}/durum', [App\Http\Controllers\AdminController::class, 'updateMessageStatus'])->name('messages.status');
 });

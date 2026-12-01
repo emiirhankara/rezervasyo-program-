@@ -279,6 +279,120 @@ class PageController extends Controller
             ->with('status', $message);
     }
 
+    public function prepareReservation(Request $request, string $category): RedirectResponse
+    {
+        abort_unless(Auth::check(), 401);
+        abort_unless(Auth::user()->role === 'customer', 403, 'Rezervasyon oluşturmak için müşteri hesabı gerekir.');
+
+        $baseItems = self::CATEGORIES[$category]['items'] ?? [];
+        $publishedListings = DB::table('listings')->where('category', $category)->where('is_published', true)->get();
+        $allowedItems = [...array_column($baseItems, 'slug'), ...$publishedListings->map(fn ($listing) => 'listing:'.$listing->id)->all()];
+
+        $validated = $request->validate([
+            'item' => ['required', Rule::in($allowedItems)],
+            'start_date' => ['required', 'date', 'after_or_equal:today'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'guests' => ['required', 'integer', 'between:1,20'],
+            'phone' => ['required', 'string', 'max:30'],
+            'message' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $request->session()->put('reservation_checkout', [
+            'category' => $category,
+            'item' => $validated['item'],
+            'start_date' => $validated['start_date'],
+            'end_date' => $validated['end_date'] ?? null,
+            'guests' => $validated['guests'],
+            'phone' => $validated['phone'],
+            'message' => $validated['message'] ?? null,
+        ]);
+
+        return to_route('reservations.checkout', ['category' => $category]);
+    }
+
+    public function checkout(string $category): View|RedirectResponse
+    {
+        abort_unless(Auth::check(), 401);
+        abort_unless(Auth::user()->role === 'customer', 403);
+
+        $data = session('reservation_checkout');
+        if (! $data || ($data['category'] ?? null) !== $category) {
+            $selectedSlug = request('secim');
+            if (! $selectedSlug) {
+                return to_route('categories.show', ['category' => $category]);
+            }
+
+            $data = [
+                'category' => $category,
+                'item' => $selectedSlug,
+                'start_date' => now()->addDays(2)->toDateString(),
+                'end_date' => null,
+                'guests' => 2,
+                'phone' => Auth::user()->phone ?? '',
+                'message' => null,
+            ];
+            session(['reservation_checkout' => $data]);
+        }
+
+        $item = null;
+        if (str_starts_with($data['item'], 'listing:')) {
+            $listing = DB::table('listings')->where('id', (int) substr($data['item'], 8))->where('is_published', true)->first();
+            if ($listing) {
+                $item = ['name' => $listing->title, 'amount' => (float) $listing->price, 'location' => $listing->location];
+            }
+        } else {
+            $item = collect(self::CATEGORIES[$category]['items'] ?? [])->firstWhere('slug', $data['item']);
+        }
+
+        abort_if($item === null, 404);
+
+        $periodCount = in_array($category, ['etkinlikler', 'diger'], true)
+            ? (int) $data['guests']
+            : max(1, Carbon::parse($data['start_date'])->diffInDays(Carbon::parse($data['end_date'] ?? $data['start_date'])));
+
+        $subtotal = round((float) $item['amount'] * $periodCount, 2);
+
+        return view('pages.checkout', [
+            'categoryKey' => $category,
+            'categoryTitle' => self::CATEGORIES[$category]['title'] ?? ucfirst(str_replace('-', ' ', $category)),
+            'item' => $item,
+            'checkout' => $data,
+            'subtotal' => $subtotal,
+        ]);
+    }
+
+    public function completeReservation(Request $request, string $category): RedirectResponse
+    {
+        abort_unless(Auth::check(), 401);
+        abort_unless(Auth::user()->role === 'customer', 403);
+
+        $checkout = session('reservation_checkout');
+        abort_unless($checkout && ($checkout['category'] ?? null) === $category, 422, 'Ödeme oturumunuz geçersiz.');
+
+        $validatedCheckout = $request->validate([
+            'start_date' => ['required', 'date', 'after_or_equal:today'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'guests' => ['required', 'integer', 'between:1,20'],
+            'phone' => ['required', 'string', 'max:30'],
+            'message' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $request->merge([
+            'item' => $checkout['item'],
+            'start_date' => $validatedCheckout['start_date'],
+            'end_date' => $validatedCheckout['end_date'] ?? null,
+            'guests' => $validatedCheckout['guests'],
+            'phone' => $validatedCheckout['phone'],
+            'message' => $validatedCheckout['message'] ?? null,
+        ]);
+
+        $response = $this->storeReservation($request, $category);
+        if ($response->getSession()->has('status')) {
+            $request->session()->forget('reservation_checkout');
+        }
+        return $response;
+    }
+
     private function availableCategories(): array
     {
         $categories = self::CATEGORIES;

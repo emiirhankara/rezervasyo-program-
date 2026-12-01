@@ -219,6 +219,57 @@
         </div>
     </section>
 
+    <section class="admin-card">
+        <div class="card-header">
+            <h2><span>🧑‍🤝‍🧑 Kullanıcılar</span><span class="card-header-badge">{{ $users->count() }} Kullanıcı</span></h2>
+            <div style="font-size:12px;color:var(--muted)">Sistemdeki tüm hesapların rol, iletişim ve kayıt bilgileri</div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>Kullanıcı</th><th>Rol</th><th>İletişim</th><th>Organizatör Durumu</th><th>Kayıt Tarihi</th></tr></thead>
+                <tbody>
+                    @forelse ($users as $user)
+                        <tr>
+                            <td><strong>{{ $user->name }}</strong><div style="font-size:11px;color:var(--muted)">ID #{{ $user->id }}</div></td>
+                            <td><span class="status-badge {{ $user->role === 'system_admin' ? 'confirmed' : ($user->role === 'organizer' ? 'active' : 'pending') }}">{{ match($user->role) {'system_admin'=>'Sistem Yöneticisi','organizer'=>'Organizatör',default=>'Müşteri'} }}</span></td>
+                            <td><a href="mailto:{{ $user->email }}" style="color:var(--primary)">{{ $user->email }}</a><div style="font-size:12px;color:var(--muted)">{{ $user->phone ?: 'Telefon yok' }}</div></td>
+                            <td>{{ $user->organizer_status === 'active' ? 'Aktif' : ($user->organizer_status === 'suspended' ? 'Askıya Alındı' : 'Geçerli değil') }}</td>
+                            <td style="font-size:12px">{{ $user->created_at?->format('d.m.Y H:i') }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="empty-state">Henüz kullanıcı kaydı bulunmuyor.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="admin-card">
+        <div class="card-header">
+            <h2><span>💳 Bekleyen Aidat Ödeme Bildirimleri</span><span class="card-header-badge">{{ $pendingMembershipPayments->count() }}</span></h2>
+            <div style="font-size:12px;color:var(--muted)">Organizatörlerin bildirdiği üyelik taksitlerinin onayı</div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>Organizatör</th><th>Yıl</th><th>Taksit</th><th>Tutar</th><th>Vade</th><th>Onay</th></tr></thead>
+                <tbody>
+                    @forelse ($pendingMembershipPayments as $payment)
+                        <tr>
+                            <td><strong>{{ $payment->organizer_name }}</strong><div style="font-size:11px;color:var(--muted)">{{ $payment->organizer_email }}</div></td>
+                            <td>{{ $payment->year }}</td>
+                            <td>Taksit #{{ $payment->installment_no }}</td>
+                            <td><strong style="color:var(--primary)">₺{{ number_format($payment->amount,2,',','.') }}</strong></td>
+                            <td style="font-size:12px;color:var(--muted)">{{ \Carbon\Carbon::parse($payment->due_date)->format('d.m.Y') }}</td>
+                            <td><form action="{{ route('system.installments.paid', $payment->id) }}" method="POST">@csrf<button class="btn btn-teal btn-sm" type="submit">✓ Ödeme Alındı</button></form></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="empty-state">Onay bekleyen aidat ödeme bildirimi bulunmuyor.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
     <!-- Two Columns: Approvals -->
     <div class="admin-cols">
         <!-- Bank Transfer Approvals -->

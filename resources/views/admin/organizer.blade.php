@@ -291,6 +291,33 @@
         </div>
     </section>
 
+    <section class="admin-card">
+        <div class="card-header">
+            <h2><span>💳 Rezervasyon Ödeme Takibi</span><span class="card-header-badge">{{ $reservationPayments->count() }} İşlem</span></h2>
+            <div style="font-size:12px;color:var(--muted)">Müşterilerin ödeme yöntemi, tutar, onay durumu ve rezervasyon detayları</div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>Müşteri</th><th>Hizmet</th><th>Tarih</th><th>Yöntem</th><th>Tutar</th><th>Ödeme Durumu</th><th>Rezervasyon</th></tr></thead>
+                <tbody>
+                    @forelse ($reservationPayments as $payment)
+                        <tr>
+                            <td><strong>{{ $payment->customer_name }}</strong><div style="font-size:11px;color:var(--muted)">{{ $payment->customer_email }}</div></td>
+                            <td><strong>{{ $payment->item }}</strong><div style="font-size:11px;color:var(--muted)">{{ $payment->guests }} kişi</div></td>
+                            <td style="font-size:12px">{{ $payment->start_date }}</td>
+                            <td>{{ match($payment->method) {'credit_card'=>'Kredi / Banka Kartı','bank_transfer'=>'Havale / EFT','coupon'=>'Kupon',default=>$payment->method} }}</td>
+                            <td><strong style="color:var(--primary)">₺{{ number_format($payment->amount, 2, ',', '.') }}</strong></td>
+                            <td><span class="status-badge {{ $payment->status === 'paid' ? 'paid' : ($payment->status === 'refunded' ? 'refunded' : 'pending') }}">{{ $payment->status === 'paid' ? '✓ Ödendi' : ($payment->status === 'refunded' ? 'İade Edildi' : '⏳ Onay Bekliyor') }}</span></td>
+                            <td><span class="status-badge {{ $payment->reservation_status === 'confirmed' ? 'confirmed' : 'pending' }}">{{ $payment->reservation_status }}</span></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" class="empty-state">Bu ilanlara ait ödeme kaydı bulunmuyor.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
     <!-- Two Columns: Expenses & Messages -->
     <div class="admin-cols">
         <!-- Expense Management -->
@@ -483,35 +510,39 @@
                     <span class="card-header-badge">{{ $installments->count() }} Taksit</span>
                 </h2>
             </div>
-            <div class="table-responsive">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Taksit No</th>
-                            <th>Tutar</th>
-                            <th>Vade Tarihi</th>
-                            <th>Durum</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($installments as $inst)
-                            <tr>
-                                <td><strong>Taksit #{{ $inst->installment_no }}</strong></td>
-                                <td><strong>₺{{ number_format($inst->amount, 2, ',', '.') }}</strong></td>
-                                <td style="font-size:12px;color:var(--muted)">{{ $inst->due_date }}</td>
-                                <td>
-                                    <span class="status-badge {{ $inst->status === 'paid' ? 'paid' : 'pending' }}">
-                                        {{ $inst->status === 'paid' ? '✓ Ödendi' : 'Ödeme Bekliyor' }}
-                                    </span>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="empty-state">Tanımlı üyelik taksidi bulunmuyor.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+            <div style="padding:16px">
+                <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:14px;padding:14px;border-radius:10px;background:#f4f8f7">
+                    <div><div style="font-size:11px;color:var(--muted)">Toplam Üyelik Aidatı</div><strong style="font-size18px">₺{{ number_format($fee->annual_amount ?? 0, 2, ',', '.') }}</strong></div>
+                    <div style="text-align:right"><div style="font-size:11px;color:var(--muted)">Ödenen Taksit</div><strong>{{ $installments->where('status','paid')->count() }} / {{ $installments->count() }}</strong></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>Taksit</th><th>Tutar</th><th>Vade</th><th>Durum</th><th>İşlem</th></tr></thead>
+                        <tbody>
+                            @forelse ($installments as $inst)
+                                <tr>
+                                    <td><strong>Taksit #{{ $inst->installment_no }}</strong></td>
+                                    <td><strong>₺{{ number_format($inst->amount, 2, ',', '.') }}</strong></td>
+                                    <td style="font-size12px;color:var(--muted)">{{ \Carbon\Carbon::parse($inst->due_date)->format('d.m.Y') }}</td>
+                                    <td><span class="status-badge {{ $inst->status === 'paid' ? 'paid' : ($inst->status === 'pending' ? 'pending' : 'suspended') }}">{{ $inst->status === 'paid' ? '✓ Ödendi' : ($inst->status === 'pending' ? '⏳ Onay Bekliyor' : 'Ödeme Bekliyor') }}</span></td>
+                                    <td>
+                                        @if ($inst->status !== 'paid')
+                                            <form action="{{ route('organizer.installments.submit', $inst->id) }}" method="POST" style="display:flex;gap6px;align-items:center">
+                                                @csrf
+                                                <input name="reference" required minlength="3" maxlength="100" placeholder="Dekont / işlem no" style="width:120px;min-height:36px;padding:6px 8px;border:1px solid var(--line);border-radius:7px">
+                                                <button class="btn btn-teal btn-sm" type="submit" {{ $inst->status === 'pending' ? 'disabled' : '' }}>Ödeme Bildir</button>
+                                            </form>
+                                        @else
+                                            <span style="color:var(--green);font-size12px;font-weight700">Tamamlandı</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="5" class="empty-state">Tanımlı üyelik taksidi bulunmuyor.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </section>
     </div>
